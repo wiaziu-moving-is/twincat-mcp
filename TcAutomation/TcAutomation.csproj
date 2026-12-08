@@ -52,7 +52,22 @@
     <Reference Include="TwinCAT.Scope2.Communications" Condition="'$(EnableScope)' == 'true'" />
   </ItemGroup>
   
-  <ItemGroup>
+  <!-- ANVIL: build without the Windows SDK (no TlbImp/AxImp) by referencing the
+       primary interop assemblies TwinCAT installs in the GAC and TcXaeShell ships. -->
+  <ItemGroup Condition="'$(UsePrimaryInteropAssemblies)' == 'true'">
+    <Reference Include="TCatSysManagerLib, Version=3.3.0.0, Culture=neutral, PublicKeyToken=180016cd49e5e8c3" />
+    <Reference Include="EnvDTE">
+      <HintPath>$(PiaDir)envdte.dll</HintPath>
+    </Reference>
+    <Reference Include="EnvDTE80">
+      <HintPath>$(PiaDir)envdte80.dll</HintPath>
+    </Reference>
+    <Reference Include="Microsoft.VisualStudio.Interop">
+      <HintPath>$(PiaDir)Microsoft.VisualStudio.Interop.dll</HintPath>
+    </Reference>
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(UsePrimaryInteropAssemblies)' != 'true'">
     <!-- TwinCAT Automation Interface COM Reference -->
     <COMReference Include="TCatSysManagerLib">
       <Guid>{3C49D6C3-93DC-11D0-B162-00A0248C244B}</Guid>
