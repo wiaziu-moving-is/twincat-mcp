@@ -44,14 +44,14 @@ namespace TcAutomation.Core
             string tcProject = vs.TwinCATProjectFilePath;
             var xml = Load(tcProject);
             var result = new List<ArtifactRecord>();
-            foreach (var node in xml.Descendants().Where(e => e.Name.LocalName == "Project" && e.Attribute("PrjFilePath") != null))
+            foreach (var (node, baseDir) in PlcProjectNodes(tcProject, xml))
             {
                 string name = (string)node.Attribute("Name");
                 if (selectedPlc != null && !name.Equals(selectedPlc, StringComparison.OrdinalIgnoreCase)) continue;
-                string project = System.IO.Path.GetFullPath(System.IO.Path.Combine(System.IO.Path.GetDirectoryName(tcProject), (string)node.Attribute("PrjFilePath")));
+                string project = System.IO.Path.GetFullPath(System.IO.Path.Combine(baseDir, (string)node.Attribute("PrjFilePath")));
                 string tmc = (string)node.Attribute("TmcFilePath");
                 tmc = string.IsNullOrWhiteSpace(tmc) ? System.IO.Path.ChangeExtension(project, ".tmc")
-                    : System.IO.Path.GetFullPath(System.IO.Path.Combine(System.IO.Path.GetDirectoryName(tcProject), tmc));
+                    : System.IO.Path.GetFullPath(System.IO.Path.Combine(baseDir, tmc));
                 var record = Read(tmc);
                 record.PlcName = name;
                 record.ProjectPath = project;
@@ -61,6 +61,25 @@ namespace TcAutomation.Core
             }
             if (selectedPlc != null && result.Count != 1) throw new ArgumentException("Selected PLC project was not found uniquely in the loaded TwinCAT project.");
             return result;
+        }
+
+        // A PLC project node carries PrjFilePath either inline in the .tsproj or, with independent project
+        // files (the 4026 default), in _Config/PLC/<name>.xti referenced by <Plc><Project File="..."/>.
+        // Relative paths resolve against the file that holds the node.
+        static IEnumerable<(XElement Node, string BaseDir)> PlcProjectNodes(string tcProject, XDocument xml)
+        {
+            string projectDir = System.IO.Path.GetDirectoryName(tcProject);
+            foreach (var node in xml.Descendants().Where(e => e.Name.LocalName == "Project" && e.Attribute("PrjFilePath") != null))
+                yield return (node, projectDir);
+            foreach (var reference in xml.Descendants().Where(e => e.Name.LocalName == "Project" && e.Parent?.Name.LocalName == "Plc"
+                && e.Attribute("PrjFilePath") == null && ((string)e.Attribute("File") ?? "").EndsWith(".xti", StringComparison.OrdinalIgnoreCase)))
+            {
+                string xti = System.IO.Path.Combine(projectDir, "_Config", "PLC", (string)reference.Attribute("File"));
+                if (!File.Exists(xti)) continue;
+                var item = Load(xti);
+                foreach (var node in item.Descendants().Where(e => e.Name.LocalName == "Project" && e.Attribute("PrjFilePath") != null))
+                    yield return (node, System.IO.Path.GetDirectoryName(xti));
+            }
         }
 
         public static ArtifactRecord Read(string file)
