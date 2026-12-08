@@ -9,7 +9,6 @@ from .cli import run_tc_automation, run_tc_automation_with_progress
 from .dispatch import run_shell_step
 from .hmi import project_path, target_url
 from .host import get_shell_host_if_alive, park_shell_host, shutdown_ads_host, shutdown_shell_host
-from .routes import run_route_action
 from .scope import ScopeSession
 
 # Read-only ADS commands the ADS-only host serves (StepDispatcher.ReadOnlyAdsCommands).
@@ -80,12 +79,8 @@ class Backend:
             args["amsNetId"] = context["amsNetId"]
             args["plcName"] = context["plcName"]
         id = entry["id"]
-        if id == "system.routes":
-            return run_route_action("Get", args)
-        if id == "system.route_upsert":
-            return run_route_action("Upsert", args)
-        if id == "system.route_remove":
-            return run_route_action("Remove", args)
+        if id.startswith("system.route"):
+            raise RuntimeError("ADS route management is disabled by the ANVIL local-only policy.")
         if id == "system.reap_orphans":
             return normalize(run_tc_automation("reap-orphans", []))
         if id.startswith("scope."):

@@ -9,6 +9,7 @@ from jsonschema import Draft202012Validator
 
 from .errors import OperationError
 from .hmi import target_url
+from .local_policy import disable_routes
 
 HANDLE = {"type": "string", "minLength": 1, "maxLength": 256}
 TARGET = {"type": "string", "pattern": r"^(?:\d{1,3}\.){5}\d{1,3}$"}
@@ -192,6 +193,7 @@ class Catalog:
                 "workflow",
             ),
         ]
+        disable_routes(entries)
         self.entries = {e["id"]: e for e in sorted(entries, key=lambda e: e["id"])}
         if len(entries) != len(self.entries):
             raise RuntimeError("Duplicate catalog operation")

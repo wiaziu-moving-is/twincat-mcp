@@ -107,7 +107,8 @@ class ReviewTests(unittest.TestCase):
         self.assertFalse(catalog.describe(["scope.start"])["operations"][0]["available"])
         status = self.engine.execute("system.status", {})
         self.assertEqual(
-            ["scope.export", "scope.start", "scope.status", "scope.stop"],
+            ["scope.export", "scope.start", "scope.status", "scope.stop",
+             "system.route_remove", "system.route_upsert", "system.routes"],
             status["unavailableOperations"],
         )
 

@@ -12,6 +12,7 @@ from .errors import OperationError
 from .hmi import project_path, target_url
 from .jobs import Jobs
 from .lifecycle import status as process_status
+from .local_policy import check_targets
 from .safety import Grants
 
 VERSION = "3.2.1"
@@ -48,6 +49,7 @@ class Engine:
 
     def execute(self, operation, arguments, request_key=None, wait_cancel=None):
         args = self.catalog.validate(operation, arguments)
+        check_targets(operation, args)
         if operation == "safety.revoke":
             return dict(success=True, **self.grants.revoke(args["grantHandle"]))
         if operation == "job.get":
